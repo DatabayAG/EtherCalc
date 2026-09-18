@@ -12,8 +12,7 @@ xetc_visible#:#Ethercalc is visible
 xetc_edit_permission#:#Change permission settings
 xetc_url#:#Url
 xetc_url_info#:#Url or IP to ethercalc server, for example http://ethercalc.ilias.de/cal, http://ethercalc.ilias.de:443/calc or http://127.0.0.1/calc
-xetc_port#:#Port
-xetc_port_info#:#Port number for ethercalc server, default would be 8000 
+xetc_iframe_title#:#Ethercalc spreadsheet
 xetc_fullscreen#:#Fullscreen
 xetc_fullscreen_info#:#If activated Ethercalc Object start always in fullscreen mode. If deactivated the behavior can be configured in the objects.
 xetc_fullscreen_global_enabled#:#The Fullscreen mode is activate in the administration for all Ethercalc objects.

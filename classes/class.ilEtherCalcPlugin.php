@@ -39,31 +39,26 @@ class ilEtherCalcPlugin extends ilRepositoryObjectPlugin
     {
         return self::PNAME;
     }
+
     protected function uninstallCustom(): void
     {
         global $DIC;
-        $DIC->database()->query('DROP TABLE rep_robj_xetc_data');
+        $db = $DIC->database();
+        if ($db->tableExists('rep_robj_xetc_data')) {
+            $db->dropTable('rep_robj_xetc_data');
+        }
+        (new ilSetting('ilethercalcplugin'))->deleteAll();
     }
 
     public function getAssetURL(string $relative_path, bool $versioned = true): string
     {
         $version_suffix = $versioned ? '?version=' . str_replace('.', '-', $this->getVersion()) : '';
-        $url = $this->getDirectory() . '/templates/' . ltrim($relative_path, '/') . $version_suffix;
-        return $this->buildHttpUrl($url);
+
+        return $this->getRelativeDirectory() . '/templates/' . ltrim($relative_path, '/') . $version_suffix;
     }
 
-    protected function buildHttpUrl(string $path): string
+    public static function _getIcon(string $a_type): string
     {
-        $cleaned_url = explode("public", $path);
-        if (isset($cleaned_url[1])) {
-            $cleaned_url = $cleaned_url[1];
-        }
-        # $http_path = ilUtil::_getHttpPath();
-        return  $cleaned_url;
-    }
-
-    public static function _getIcon(string $a_type) : string
-    {
-        return './Customizing/global/plugins/Services/Repository/RepositoryObject/EtherCalc/templates/images/icon_xetc.svg';
+        return parent::_getIcon($a_type);
     }
 }

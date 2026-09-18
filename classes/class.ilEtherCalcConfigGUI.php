@@ -81,7 +81,7 @@ class ilEtherCalcConfigGUI extends ilPluginConfigGUI
         return $form;
     }
 
-    protected function showConfigurationForm(ilPropertyFormGUI $form = null): void
+    protected function showConfigurationForm(?ilPropertyFormGUI $form = null): void
     {
 
         if (!$form instanceof ilPropertyFormGUI) {

@@ -20,7 +20,7 @@ declare(strict_types=1);
 
 /**
  * @ilCtrl_isCalledBy ilObjEtherCalcGUI: ilRepositoryGUI, ilAdministrationGUI, ilObjPluginDispatchGUI, ilLMEditorGUI
- * @ilCtrl_Calls      ilObjEtherCalcGUI: ilPermissionGUI, ilInfoScreenGUI, ilObjectCopyGUI, ilCommonActionDispatcherGUI, ilLearningProgressGUI
+ * @ilCtrl_Calls      ilObjEtherCalcGUI: ilPermissionGUI, ilInfoScreenGUI, ilObjectCopyGUI, ilCommonActionDispatcherGUI
  */
 class ilObjEtherCalcGUI extends ilObjectPluginGUI
 {
@@ -157,7 +157,9 @@ class ilObjEtherCalcGUI extends ilObjectPluginGUI
             $this->object->setTitle($this->form->getInput('title'));
             $this->object->setDescription($this->form->getInput('desc'));
             $this->object->setOnline((bool) $this->form->getInput('online'));
-            $this->object->setFullScreenForObject((int) $this->form->getInput('fullscreen'));
+            if (!$this->config->getFullScreen()) {
+                $this->object->setFullScreenForObject((int) $this->form->getInput('fullscreen'));
+            }
             $this->object->update();
             $this->tpl->setOnScreenMessage("success", $this->lng->txt("msg_obj_modified"), true);
             $this->ctrl->redirect($this, 'editProperties');
@@ -173,6 +175,7 @@ class ilObjEtherCalcGUI extends ilObjectPluginGUI
 
         $my_tpl->setVariable('URL', $this->config->getUrl());
         $my_tpl->setVariable('PAGE_ID', $this->object->getPageId());
+        $my_tpl->setVariable('IFRAME_TITLE', $this->txt('xetc_iframe_title'));
 
         if ($this->config->getFullScreen() || $this->object->getFullScreenForObject()) {
             $my_tpl->setVariable('ETHERCALC_ID', 'ilEtherCalcPluginFullScreen');
