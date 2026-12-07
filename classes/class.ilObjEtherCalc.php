@@ -37,7 +37,7 @@ class ilObjEtherCalc extends ilObjectPlugin
         parent::__construct($a_ref_id);
         global $DIC;
         $this->db = $DIC->database();
-        $this->log = $DIC->logger()->root();
+        $this->log = $DIC->logger()->xetc();
     }
 
     final public function initType(): void
