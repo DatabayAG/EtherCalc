@@ -29,69 +29,65 @@ class ilEtherCalcConfigGUI extends ilPluginConfigGUI
 
     protected ilCtrlInterface $ctrl;
 
-    protected ilToolbarGUI $toolbar;
+    protected \ILIAS\UI\Factory $ui_factory;
 
-    protected ilDBInterface $db;
+    protected \ILIAS\UI\Renderer $ui_renderer;
 
     public function __construct()
     {
-
         global $DIC;
 
         $this->lng = $DIC->language();
         $this->tpl = $DIC->ui()->mainTemplate();
         $this->ctrl = $DIC->ctrl();
+        $this->ui_factory = $DIC->ui()->factory();
+        $this->ui_renderer = $DIC->ui()->renderer();
     }
 
     protected function saveConfigurationForm(): void
     {
-        $form = $this->getConfigurationForm();
-        if ($form->checkInput()) {
+        global $DIC;
+        $form = $this->buildConfigurationForm()->withRequest($DIC->http()->request());
+        $data = $form->getData();
+        if (is_array($data)) {
             try {
-                ilEtherCalcConfig::getInstance()->setUrl($form->getInput('url'));
-                ilEtherCalcConfig::getInstance()->setFullScreen((int) $form->getInput('fullscreen'));
+                $settings = $data['settings'];
+                ilEtherCalcConfig::getInstance()->setUrl((string) $settings['url']);
+                ilEtherCalcConfig::getInstance()->setFullScreen((int) $settings['fullscreen']);
                 ilEtherCalcConfig::getInstance()->save();
                 $this->ctrl->redirect($this, 'configure');
-            } catch (ilException $e) {
-                $this->tpl->setOnScreenMessage("failure", $this->lng->txt("form_input_not_valid"), true);
+            } catch (ilException) {
+                $this->tpl->setOnScreenMessage('failure', $this->lng->txt('form_input_not_valid'));
             }
         }
 
-        $form->setValuesByPost();
-        $this->showConfigurationForm($form);
+        $this->tpl->setContent($this->ui_renderer->render($form));
     }
 
-    protected function getConfigurationForm(): ilPropertyFormGUI
+    protected function buildConfigurationForm(): \ILIAS\UI\Component\Input\Container\Form\Form
     {
-        $form = new ilPropertyFormGUI();
-        $form->setTitle($this->lng->txt('settings'));
-        $form->setFormAction($this->ctrl->getFormAction($this, 'showConfigurationForm'));
-        $form->setShowTopButtons(true);
+        $plugin = $this->getPluginObject();
+        $config = ilEtherCalcConfig::getInstance();
+        $field = $this->ui_factory->input()->field();
+        $section = $field->section(
+            [
+                'url' => $field->text($plugin->txt('xetc_url'), $plugin->txt('xetc_url_info'))
+                    ->withValue($config->getUrl()),
+                'fullscreen' => $field->checkbox($plugin->txt('xetc_fullscreen'), $plugin->txt('xetc_fullscreen_info'))
+                    ->withValue((bool) $config->getFullScreen()),
+            ],
+            $this->lng->txt('settings')
+        );
 
-        $url = new ilTextInputGUI($this->getPluginObject()->txt('xetc_url'), 'url');
-        $url->setInfo($this->getPluginObject()->txt('xetc_url_info'));
-        $form->addItem($url);
-
-        $fullscreen = new ilCheckboxInputGUI($this->getPluginObject()->txt('xetc_fullscreen'), 'fullscreen');
-        $fullscreen->setInfo($this->getPluginObject()->txt('xetc_fullscreen_info'));
-        $form->addItem($fullscreen);
-
-        $form->addCommandButton('saveConfigurationForm', $this->lng->txt('save'));
-
-        return $form;
+        return $this->ui_factory->input()->container()->form()->standard(
+            $this->ctrl->getFormAction($this, 'saveConfigurationForm'),
+            ['settings' => $section]
+        );
     }
 
-    protected function showConfigurationForm(?ilPropertyFormGUI $form = null): void
+    protected function showConfigurationForm(): void
     {
-
-        if (!$form instanceof ilPropertyFormGUI) {
-            $form = $this->getConfigurationForm();
-            $form->setValuesByArray([
-                'url' => ilEtherCalcConfig::getInstance()->getUrl(),
-                'fullscreen' => ilEtherCalcConfig::getInstance()->getFullScreen()
-            ]);
-        }
-        $this->tpl->setContent($form->getHTML());
+        $this->tpl->setContent($this->ui_renderer->render($this->buildConfigurationForm()));
     }
 
     public function performCommand(string $cmd): void

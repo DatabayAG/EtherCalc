@@ -13,7 +13,7 @@
         "exclude-from-classmap": []
     },
     "require": {
-        "php": ">=8.3 <8.5"
+        "php": ">=8.3 <8.6"
     },
     "require-dev": {
     },

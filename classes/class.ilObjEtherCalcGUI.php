@@ -29,10 +29,11 @@ class ilObjEtherCalcGUI extends ilObjectPluginGUI
      */
     protected ?ilObject $object = null;
     protected ilEtherCalcConfig $config;
-    protected ilPropertyFormGUI $form;
     protected ilTabsGUI $tabs;
     protected ilCtrl $ctrl;
     protected ilAccessHandler $access;
+    protected \ILIAS\UI\Factory $ui_factory;
+    protected \ILIAS\UI\Renderer $ui_renderer;
 
     protected function afterConstructor(): void
     {
@@ -40,6 +41,8 @@ class ilObjEtherCalcGUI extends ilObjectPluginGUI
         $this->tabs = $DIC->tabs();
         $this->access = $DIC->access();
         $this->ctrl = $DIC->ctrl();
+        $this->ui_factory = $DIC->ui()->factory();
+        $this->ui_renderer = $DIC->ui()->renderer();
 
         $this->config = ilEtherCalcConfig::getInstance();
     }
@@ -104,69 +107,62 @@ class ilObjEtherCalcGUI extends ilObjectPluginGUI
     public function editProperties(): void
     {
         $this->tabs->activateTab('properties');
-        $this->initPropertiesForm();
-        $this->getPropertiesValues();
-        $this->tpl->setContent($this->form->getHTML());
+        $this->tpl->setContent($this->ui_renderer->render($this->buildPropertiesForm()));
     }
 
-    public function initPropertiesForm(): void
+    protected function buildPropertiesForm(): \ILIAS\UI\Component\Input\Container\Form\Form
     {
-        $this->form = new ilPropertyFormGUI();
-
-        $ti = new ilTextInputGUI($this->txt('title'), 'title');
-        $ti->setRequired(true);
-        $this->form->addItem($ti);
-
-        $ta = new ilTextAreaInputGUI($this->txt('description'), 'desc');
-        $this->form->addItem($ta);
-
-        $page_id = new ilNonEditableValueGUI($this->txt('page_id'), 'page_id');
-        $this->form->addItem($page_id);
-
-        $cb = new ilCheckboxInputGUI($this->lng->txt('online'), 'online');
-        $this->form->addItem($cb);
+        $field = $this->ui_factory->input()->field();
+        $inputs = [
+            'title' => $field->text($this->txt('title'))
+                ->withRequired(true)
+                ->withValue($this->object->getTitle()),
+            'desc' => $field->textarea($this->txt('description'))
+                ->withValue((string) $this->object->getDescription()),
+            'page_id' => $field->text($this->txt('page_id'))
+                ->withDisabled(true)
+                ->withValue($this->object->getPageId()),
+            'online' => $field->checkbox($this->lng->txt('online'))
+                ->withValue((bool) $this->object->getOnline()),
+        ];
 
         if ($this->config->getFullScreen()) {
-            $full_screen = new ilNonEditableValueGUI($this->txt('xetc_fullscreen'), '');
-            $full_screen->setValue($this->txt('xetc_fullscreen_global_enabled'));
+            $inputs['fullscreen_notice'] = $field->text($this->txt('xetc_fullscreen'))
+                ->withDisabled(true)
+                ->withValue($this->txt('xetc_fullscreen_global_enabled'));
         } else {
-            $full_screen = new ilCheckboxInputGUI($this->txt('xetc_fullscreen'), 'fullscreen');
+            $inputs['fullscreen'] = $field->checkbox($this->txt('xetc_fullscreen'))
+                ->withValue((bool) $this->object->getFullScreenForObject());
         }
-        $this->form->addItem($full_screen);
 
-        $this->form->addCommandButton('updateProperties', $this->txt('save'));
+        $section = $field->section($inputs, $this->txt('edit_properties'));
 
-        $this->form->setTitle($this->txt('edit_properties'));
-        $this->form->setFormAction($this->ctrl->getFormAction($this));
-    }
-
-    public function getPropertiesValues(): void
-    {
-        $values['title'] = $this->object->getTitle();
-        $values['desc'] = $this->object->getDescription();
-        $values['page_id'] = $this->object->getPageId();
-        $values['online'] = $this->object->getOnline();
-        $values['fullscreen'] = $this->object->getFullScreenForObject();
-        $this->form->setValuesByArray($values);
+        return $this->ui_factory->input()->container()->form()->standard(
+            $this->ctrl->getFormAction($this, 'updateProperties'),
+            ['properties' => $section]
+        );
     }
 
     public function updateProperties(): void
     {
-        $this->initPropertiesForm();
-        if ($this->form->checkInput()) {
-            $this->object->setTitle($this->form->getInput('title'));
-            $this->object->setDescription($this->form->getInput('desc'));
-            $this->object->setOnline((bool) $this->form->getInput('online'));
+        global $DIC;
+        $this->tabs->activateTab('properties');
+        $form = $this->buildPropertiesForm()->withRequest($DIC->http()->request());
+        $data = $form->getData();
+        if (is_array($data)) {
+            $fields = $data['properties'];
+            $this->object->setTitle((string) $fields['title']);
+            $this->object->setDescription((string) $fields['desc']);
+            $this->object->setOnline((bool) $fields['online']);
             if (!$this->config->getFullScreen()) {
-                $this->object->setFullScreenForObject((int) $this->form->getInput('fullscreen'));
+                $this->object->setFullScreenForObject((int) $fields['fullscreen']);
             }
             $this->object->update();
-            $this->tpl->setOnScreenMessage("success", $this->lng->txt("msg_obj_modified"), true);
+            $this->tpl->setOnScreenMessage('success', $this->lng->txt('msg_obj_modified'), true);
             $this->ctrl->redirect($this, 'editProperties');
         }
 
-        $this->form->setValuesByPost();
-        $this->tpl->setContent($this->form->getHtml());
+        $this->tpl->setContent($this->ui_renderer->render($form));
     }
 
     public function showContent(): void

@@ -1,5 +1,5 @@
 # ILIAS EtherCalc Plugin
-* For ILIAS versions: 11.0
+* For ILIAS versions: 11.0 and 12.0
 
 ## Installation Instructions
 1. Clone this repository to <ILIAS_DIRECTORY>/public/Customizing/global/plugins/Services/Repository/RepositoryObject/EtherCalc
